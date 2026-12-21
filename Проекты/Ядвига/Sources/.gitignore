@@ -9,3 +9,5 @@ shot
 verify
 *.o
 /V04/Resolve_V04/
+/V05/rendered/
+/V05/guide.wav
