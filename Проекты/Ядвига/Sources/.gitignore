@@ -1,0 +1,10 @@
+# Local rebuild products. Published video belongs in Exports or Editing.
+*.mp4
+*.mov
+__pycache__/
+*.pyc
+*.rgb
+*.pcm
+shot
+verify
+*.o
