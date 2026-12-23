@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Replace only the two closed GOPs and 48/29/29 intra pictures on the three changed tracks.
 set -euo pipefail
-base=$(realpath "${1:?V15 master}")
-actor=$(realpath "${2:?V3 V15}")
-action=$(realpath "${3:?V2 V13}")
-light=$(realpath "${4:?V4 V13}")
+base=$1
+actor=$2
+action=$3
+light=$4
+for f in "$base" "$actor" "$action" "$light";do
+ if [[ -n "$f" ]];then test -f "$f" && [[ "$f" == /* ]] || { echo "Expected absolute file path: $f" >&2; exit 2; };fi
+done
 dir=$(realpath "${5:?raw shots}")
 out=$(realpath -m "${6:?output directory}")
 patches=$(realpath -m "${7:?repository exports directory}")
@@ -23,7 +26,15 @@ encode(){
 }
 encode new 48 Sword
 encode orb 52 Orb
+if [[ -z "$base" && -n "$actor" ]];then
+  # Use the two baseline renders only for legacy layer comparisons.
+  mkdir "$dir/previous"
+  ( patches="$dir/previous"; encode old 48 Sword; encode v15 52 Orb )
+  bash "$src/assemble.sh" "" "$dir/previous" "$dir/reference-master"
+  base="$dir/reference-master/Yadviga_V16_Evil_Irina_26s.mp4"
+fi
 bash "$src/assemble.sh" "$base" "$patches" "$out"
+if [[ -z "$actor" ]];then exit 0;fi
 layer(){
  local orig=$1 shot=$2 quality=$3 dest=$4
  local start=16.125 finish=17.333333333 length=1.208333 n=29 head=387 tail=208

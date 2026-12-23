@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
-# Regenerate the two shots only. V15 and V16 must be side by side in Sources.
+# Regenerate the sword and sphere shots. No archive or other version is needed.
 set -euo pipefail
-actor=$(realpath "${1:?V3_V15_Yadviga.mov}")
-action=$(realpath "${2:?V2_V13_Action.mov}")
-light=$(realpath "${3:?V4_V13_Light.mov}")
 src=$(dirname "$(realpath "$0")")
+actor=""; action=""; light=""; base=""
+if (( $# != 0 ));then
+ actor=$(realpath "${1:?actor layer}")
+ action=$(realpath "${2:?action layer}")
+ light=$(realpath "${3:?light layer}")
+ if [[ -n ${5:-} ]];then base=$(realpath "$5");fi
+fi
 out=$(realpath -m "${4:-$src/rendered/retake}")
-base=""
-if [[ -n ${5:-} ]];then base=$(realpath "$5");fi
-old=$(realpath "${6:-$src/../V15}")
 mkdir -p "$out"
 d=$(mktemp -d)
 trap 'rm -rf -- "$d"' EXIT
-if [[ -z "$base" ]];then
- bash "$old/assemble.sh" "$src/../../Exports/V13/Yadviga_V13_Evil_Irina_26s.mp4" "$src/../../Exports/V15/Yadviga_V15_Orb_52f.mp4" "$d/previous"
- base="$d/previous/Yadviga_V15_Evil_Irina_26s.mp4"
+old="$d/reference"
+if [[ -n ${6:-} ]];then
+ old=$(realpath "$6")
+else
+ mkdir "$old"
+ cp "$src"/{film.cpp,*.hpp} "$old/"
+ cp "$src"/Before/*.hpp "$old/"
 fi
 cd "$d"
 export OMP_WAIT_POLICY=PASSIVE GOMP_SPINCOUNT=35
@@ -32,6 +37,11 @@ g++ -O3 -std=c++17 "$src/occlusion.cpp" -o check
 bash "$src/splice.sh" "$base" "$actor" "$action" "$light" "$d" "$out" "$out/exports"
 bash "$src/compare.sh" "$d" "$out"
 bash "$src/preview.sh" "$out" "$out/exports"
+if [[ -z "$actor" ]];then
+ echo "Both shots rebuilt. Use render.sh --layers for the complete timeline."
+ exit 0
+fi
+if [[ -z "$base" ]];then base="$d/reference-master/Yadviga_V16_Evil_Irina_26s.mp4";fi
 bash "$src/verify.sh" "$base" "$actor" "$action" "$light" "$out"
 bash "$src/contact_probe.sh" "$out/V3_V16_Yadviga.mov"
 bash "$src/eye_probe.sh" "$out/V3_V16_Yadviga.mov"

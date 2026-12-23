@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-base=$(realpath "${1:?V15 master MP4}")
-actor=$(realpath "${2:?V15 V3 MOV}")
-action=$(realpath "${3:?V2 V13}")
-light=$(realpath "${4:?V4 V13}")
+base=$(realpath "${1:?comparison master MP4}")
+actor=$(realpath "${2:?original V3 MOV}")
+action=$(realpath "${3:?original V2}")
+light=$(realpath "${4:?original V4}")
 out=$(realpath "${5:?V16 exports}")
 cd "$out"
 v=Yadviga_V16_Evil_Irina_26s.mp4

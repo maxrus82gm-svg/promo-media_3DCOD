@@ -1,4 +1,4 @@
-// Compile twice with -I../V15 and -I. Both include the exact production renderer.
+// Compile twice with -I<reference> and -I. Both include the exact production renderer.
 #define main film_main_unused
 #include <film.cpp>
 #undef main
