@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ядвига и Квант · V18 · Показ по сигналу</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#eaf8ff;font:clamp(16px,2.2vw,30px)/1.5 "Segoe UI",Arial,sans-serif}
+video,img,main{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:black}
+main{display:grid;place-items:center;background:radial-gradient(ellipse at top,#164569,#030919 78%)}
+section{max-width:35em;padding:1.8em}
+h1{margin:0;font-size:1.8em;line-height:1.14}
+p{color:#b6d2e7;margin:.95em 0}
+small{font-size:.65em;letter-spacing:.14em;color:#6edfff}
+button{border:none;border-radius:2em;padding:.7em 1.4em;font:inherit;font-weight:600;background:#71e5fa;color:#06182b;cursor:pointer}
+button:focus-visible{outline:4px solid white;outline-offset:6px}
+.playing{cursor:none}
+[hidden]{display:none}
+</style>
+<video hidden preload="auto" playsinline src="Yadviga_V18_Break_4s.mp4"></video>
+<video hidden preload="auto" playsinline src="Kvant_V18_Call_4s.mp4"></video>
+
+<video hidden preload="auto" playsinline src="Kvant_V18_Intro_7s5.mp4"></video>
+<main><section>
+<small>КВАНТОРИУМ　/　V18</small>
+<h1>Вызов из будущего</h1>
+<p>Начинаем с последних четырёх секунд Ядвиги. На чёрном экране ведущий говорит о сбое.</p>
+<p>Пробел или щелчок запустит звонок. Мелодия повторяется до ответа. По жесту ведущего нажмите ещё раз в любой момент, чтобы принять вызов.</p>
+<p>R возвращает сюда. F переключает полный экран.</p>
+<button>Начать показ</button>
+<p role="alert" hidden>Не удалось открыть клип. Проверьте, что файлы V18 находятся в одной папке, и откройте страницу в Chrome или Edge.</p>
+</section></main>
+<script>
+const clips=[...document.querySelectorAll('video')], panel=document.querySelector('main');
+const alertBox=document.querySelector('[role=alert]');
+let stage='ready', generation=0, ctx, ring, buf, volume;
+function show(node){
+  for(const item of [...clips,panel])item.hidden=item!==node;
+  document.body.classList.toggle('playing',node!==panel);
+}
+function initAudio(){
+  if(!ctx){
+    ctx=new AudioContext();
+    const raw=atob('@LOOP@');
+    const bytes=Uint8Array.from(raw,s=>s.charCodeAt(0));
+    const view=new DataView(bytes.buffer);
+    buf=ctx.createBuffer(1,192000,48000);
+    const wave=buf.getChannelData(0);
+    for(let k=0;k<wave.length;k++)wave[k]=view.getInt16(2*k,true)/32768;
+  }
+  return ctx.resume();
+}
+function startRing(){
+  volume=ctx.createGain();
+  volume.connect(ctx.destination);
+  ring=ctx.createBufferSource();
+  ring.buffer=buf;
+  ring.loop=true;ring.loopStart=0;ring.loopEnd=4;
+  ring.connect(volume);
+  volume.gain.setValueAtTime(0,ctx.currentTime);
+  volume.gain.linearRampToValueAtTime(1,ctx.currentTime+.006);
+  ring.start();
+}
+function stopRing(){
+  if(!ring)return;
+  const end=ctx.currentTime+.045;
+  volume.gain.cancelScheduledValues(ctx.currentTime);
+  volume.gain.setValueAtTime(volume.gain.value,ctx.currentTime);
+  volume.gain.linearRampToValueAtTime(0,end);
+  const old=ring,g=volume;
+  old.onended=()=>{old.disconnect();g.disconnect()};
+  old.stop(end+.002);ring=null;
+}
+function reset(failed=false){
+  generation++;stopRing();stage='ready';
+  for(const v of clips){v.pause();if(v.readyState)v.currentTime=0}
+  alertBox.hidden=!failed;show(panel);
+}
+async function advance(){
+  const i=({ready:0,black:1,ringing:2})[stage];
+  if(i===undefined)return;
+  const token=++generation;
+  stage='loading';
+  try{
+    if(i===0&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});
+    if(i===2){stopRing();clips[1].pause()}
+    const v=clips[i];
+    v.muted=(i===1);
+    const resume=initAudio();
+    await Promise.all([resume,v.play()]);
+    if(token!==generation)return;
+    if(i===1)startRing();
+    stage=['break','ringing','answer'][i];
+    show(v);
+  }catch(e){if(token===generation)reset(true)}
+}
+clips[0].addEventListener('ended',()=>{if(stage==='break'){stage='black';show(null)}});
+// During a long wait leave the final frame displayed. The audio never seeks.
+clips[2].addEventListener('ended',()=>{if(stage==='answer')stage='done'});
+for(const v of clips)v.addEventListener('error',()=>reset(true));
+document.addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(['Space','Enter','ArrowRight'].includes(e.code)){e.preventDefault();advance()}
+  if(e.code==='KeyR')reset();
+  if(e.code==='KeyF'){
+    if(document.fullscreenElement)document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(()=>{});
+  }
+});
+document.addEventListener('click',advance);
+</script>
+</html>
